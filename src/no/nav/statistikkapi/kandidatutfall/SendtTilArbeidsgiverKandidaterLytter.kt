@@ -37,7 +37,6 @@ class SendtTilArbeidsgiverKandidaterLytter(
                     "utførtAvNavIdent",
                     "utførtAvNavKontorKode",
                     "arbeidsgiversEpostadresser",
-                    "meldingTilArbeidsgiver",
                     "kandidater"
                 )
                 it.require("kandidater") { kandidater ->
@@ -74,7 +73,6 @@ class SendtTilArbeidsgiverKandidaterLytter(
         val utførtAvNavIdent = packet["utførtAvNavIdent"].asString()
         val utførtAvNavKontorKode = packet["utførtAvNavKontorKode"].asString()
         val arbeidsgiversEpostadresser = packet["arbeidsgiversEpostadresser"].toList().map(JsonNode::asString)
-        val meldingTilArbeidsgiver = packet["meldingTilArbeidsgiver"].asString()
 
         packet["kandidater"].properties().forEach { (aktørId, node) ->
             val harHullICv = node["harHullICv"].booleanValue()
@@ -93,7 +91,6 @@ class SendtTilArbeidsgiverKandidaterLytter(
             utførtAvNavIdent: $utførtAvNavIdent
             utførtAvNavKontorKode: $utførtAvNavKontorKode
             arbeidsgiversEpostadresser: $arbeidsgiversEpostadresser
-            meldingTilArbeidsgiver: $meldingTilArbeidsgiver
             aktørId: $aktørId
             harHullICv: $harHullICv
             alder: $alder

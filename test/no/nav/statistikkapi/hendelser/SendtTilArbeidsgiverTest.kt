@@ -207,7 +207,6 @@ class SendtTilArbeidsgiverTest {
             "hei@arbeidsgiversdomene.no",
             "enansatt@trygdeetaten.no"
           ],
-          "meldingTilArbeidsgiver": "Hei, her er en god kandidat som vil føre til at du kan selge varene dine med høyere avanse!",
           "kandidater": $kandidater,
           "@event_name": "kandidat_v2.DelCvMedArbeidsgiver",
           "@id": "74b0b8dd-315f-406f-9979-e0bec5bcc5b6",
@@ -287,7 +286,6 @@ class SendtTilArbeidsgiverTest {
             "hei@arbeidsgiversdomene.no",
             "enansatt@trygdeetaten.no"
           ],
-          "meldingTilArbeidsgiver": "Hei, her er en god kandidat som vil føre til at du kan selge varene dine med høyere avanse!",
           "kandidater": {
             "2452127907551": {
               "harHullICv": false,
@@ -357,7 +355,6 @@ class SendtTilArbeidsgiverTest {
             "joar.aurdal@nav.no",
             "F_Z990281.E_Z990281@trygdeetaten.no"
           ],
-          "meldingTilArbeidsgiver": "hei, dette er en test",
           "kandidater": {
             "2920221987929": {
               "harHullICv": true,
