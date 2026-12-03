@@ -15,6 +15,7 @@ import no.nav.statistikkapi.json.asTextNullable
 import no.nav.statistikkapi.json.asUUIDNullable
 import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
+import no.nav.statistikkapi.stoppVedUgyldigMelding
 import no.nav.statistikkapi.stillinger.Stillingskategori
 import tools.jackson.databind.JsonNode
 import java.time.ZonedDateTime
@@ -141,7 +142,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
                 (!packet["stilling"].exists() || !packet["stillingsinfo"].exists())
 
     override fun onError(problems: MessageProblems, context: MessageContext, metadata: MessageMetadata) {
-        log.error("Feil ved lesing av melding\n$problems")
+        stoppVedUgyldigMelding(problems)
     }
 }
 

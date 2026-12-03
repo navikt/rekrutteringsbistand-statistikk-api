@@ -12,6 +12,7 @@ import no.nav.statistikkapi.json.asTextNullable
 import no.nav.statistikkapi.json.asZonedDateTime
 import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
+import no.nav.statistikkapi.stoppVedUgyldigMelding
 import no.nav.statistikkapi.stillinger.Stillingskategori
 import tools.jackson.databind.JsonNode
 
@@ -127,6 +128,6 @@ class SendtTilArbeidsgiverKandidaterLytter(
     }
 
     override fun onError(problems: MessageProblems, context: MessageContext, metadata: MessageMetadata) {
-        log.error("Feil ved lesing av melding\n$problems")
+        stoppVedUgyldigMelding(problems)
     }
 }

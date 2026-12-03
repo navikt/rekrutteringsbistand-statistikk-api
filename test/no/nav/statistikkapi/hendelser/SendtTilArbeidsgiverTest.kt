@@ -1,5 +1,6 @@
 package no.nav.statistikkapi.hendelser
 
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.*
 import com.github.navikt.tbd_libs.rapids_and_rivers.test_support.TestRapid
@@ -146,20 +147,34 @@ class SendtTilArbeidsgiverTest {
     }
 
     @Test
-    fun `Avviser melding der kandidater ikke er et JSON-objekt`() {
-        rapid.sendTestMessage(melding(kandidater = "[]"))
+    fun `Stopper konsumering og lagrer ingenting når melding mangler påkrevd felt`() {
+        val meldingUtenUtførtAvNavKontorKode = melding().replace("\"utførtAvNavKontorKode\": \"0313\",", "")
+
+        assertFailure { rapid.sendTestMessage(meldingUtenUtførtAvNavKontorKode) }
+            .isInstanceOf<IllegalStateException>()
+
+        assertThat(testRepository.hentUtfall()).hasSize(0)
+        assertThat(testRepository.hentStilling()).hasSize(0)
+        assertThat(rapid.inspektør.size).isEqualTo(0)
+    }
+
+    @Test
+    fun `Stopper konsumering når kandidater ikke er et JSON-objekt`() {
+        assertFailure { rapid.sendTestMessage(melding(kandidater = "[]")) }
+            .isInstanceOf<IllegalStateException>()
 
         assertThat(testRepository.hentUtfall()).hasSize(0)
     }
 
     @Test
-    fun `Avviser melding der kandidat mangler eller har feil type på obligatoriske felt`() {
+    fun `Stopper konsumering når kandidat mangler eller har feil type på obligatoriske felt`() {
         listOf(
             kandidater().replace("\"harHullICv\": false,", ""),
             kandidater().replace("\"alder\": 51", "\"alder\": \"51\""),
             kandidater().replace("\"innsatsbehov\": \"SITUASJONSBESTEMT_INNSATS\",", "")
         ).forEach { kandidater ->
-            rapid.sendTestMessage(melding(kandidater = kandidater))
+            assertFailure { rapid.sendTestMessage(melding(kandidater = kandidater)) }
+                .isInstanceOf<IllegalStateException>()
 
             assertThat(testRepository.hentUtfall()).hasSize(0)
             rapid.reset()
