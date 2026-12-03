@@ -2,7 +2,6 @@ package no.nav.statistikkapi.kandidatutfall
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers.River
-import com.github.navikt.tbd_libs.rapids_and_rivers.isMissingOrNull
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageMetadata
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageProblems
@@ -13,10 +12,11 @@ import no.nav.statistikkapi.json.asBooleanNullable
 import no.nav.statistikkapi.json.asIntNullable
 import no.nav.statistikkapi.json.asTextNullable
 import no.nav.statistikkapi.json.asUUIDNullable
+import no.nav.statistikkapi.json.stringOrNull
 import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
+import no.nav.statistikkapi.stoppVedUgyldigMelding
 import no.nav.statistikkapi.stillinger.Stillingskategori
-import tools.jackson.databind.JsonNode
 import java.time.ZonedDateTime
 
 class PresenterteOgFåttJobbenKandidaterLytter(
@@ -32,6 +32,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
             precondition { packet ->
                 packet.requireValue("@event_name", "kandidat_v2.$eventNamePostfix")
                 packet.forbidValue("@slutt_av_hendelseskjede", true)
+                packet.requireKey("stillingsId", "stilling", "stillingsinfo")
             }
             validate {
                 it.requireKey(
@@ -40,20 +41,17 @@ class PresenterteOgFåttJobbenKandidaterLytter(
                     "synligKandidat",
                     "utførtAvNavKontorKode",
                     "utførtAvNavIdent",
-                    "kandidatlisteId",
-                    "organisasjonsnummer"
+                    "kandidatlisteId"
                 )
 
                 it.interestedIn(
-                    "stillingsinfo",
-                    "stilling",
-                    "stillingsId",
                     "stillingsinfo.stillingskategori",
                     "stillingsinfo.rekrutteringstreffId",
                     "inkludering.harHullICv",
                     "inkludering.alder",
                     "inkludering.innsatsbehov",
-                    "inkludering.hovedmål"
+                    "inkludering.hovedmål",
+                    "organisasjonsnummer"
                 )
             }
         }.register(this)
@@ -65,18 +63,9 @@ class PresenterteOgFåttJobbenKandidaterLytter(
         metadata: MessageMetadata,
         meterRegistry: MeterRegistry
     ) {
-        val stillingsId: String = packet["stillingsId"].asTextNullable() ?: run {
-            log.debug("Behandler ikke melding fordi den er uten stillingsId")
-            return
-        }
-
-        if (manglerStillingEllerStillingsinfo(packet)) {
-            log.debug("Behandler ikke melding fordi den mangler stilling eller stillingsinfo")
-            return
-        }
-
+        val stillingsId = packet["stillingsId"].asString()
         val aktørId = packet["aktørId"].asString()
-        val organisasjonsnummer = packet["organisasjonsnummer"].asString()
+        val organisasjonsnummer = packet["organisasjonsnummer"].stringOrNull()
         val kandidatlisteId = packet["kandidatlisteId"].asString()
         val tidspunkt = ZonedDateTime.parse(packet["tidspunkt"].asString())
         val stillingskategori = packet["stillingsinfo.stillingskategori"].asTextNullable()
@@ -136,13 +125,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
         context.publish(packet.toJson())
     }
 
-    private fun manglerStillingEllerStillingsinfo(packet: JsonMessage): Boolean =
-        packet["stillingsId"].exists() &&
-                (!packet["stilling"].exists() || !packet["stillingsinfo"].exists())
-
     override fun onError(problems: MessageProblems, context: MessageContext, metadata: MessageMetadata) {
-        log.error("Feil ved lesing av melding\n$problems")
+        stoppVedUgyldigMelding(problems)
     }
 }
-
-fun JsonNode.exists() = !isMissingOrNull()

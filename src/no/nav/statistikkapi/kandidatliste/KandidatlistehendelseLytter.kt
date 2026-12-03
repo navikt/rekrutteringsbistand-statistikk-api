@@ -10,6 +10,7 @@ import io.micrometer.core.instrument.MeterRegistry
 import no.nav.statistikkapi.json.asZonedDateTime
 import no.nav.statistikkapi.json.asZonedDateTimeNullable
 import no.nav.statistikkapi.logging.log
+import no.nav.statistikkapi.stoppVedUgyldigMelding
 import java.time.ZonedDateTime
 import java.util.*
 
@@ -102,7 +103,7 @@ class KandidatlistehendelseLytter(
     }
 
     override fun onError(problems: MessageProblems, context: MessageContext, metadata: MessageMetadata) {
-        log.error("Feil ved lesing av melding\n$problems")
+        stoppVedUgyldigMelding(problems)
     }
 }
 

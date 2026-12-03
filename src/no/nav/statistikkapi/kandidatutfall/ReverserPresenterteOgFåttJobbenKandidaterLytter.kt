@@ -10,8 +10,10 @@ import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.statistikkapi.json.asTextNullable
 import no.nav.statistikkapi.json.asUUIDNullable
+import no.nav.statistikkapi.json.stringOrNull
 import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
+import no.nav.statistikkapi.stoppVedUgyldigMelding
 import no.nav.statistikkapi.stillinger.Stillingskategori
 import java.time.ZonedDateTime
 
@@ -38,13 +40,13 @@ class ReverserPresenterteOgFåttJobbenKandidaterLytter(
                     "utførtAvNavKontorKode",
                     "utførtAvNavIdent",
                     "kandidatlisteId",
-                    "organisasjonsnummer",
                     "stillingsId"
                 )
 
                 it.interestedIn(
                     "stillingsinfo.stillingskategori",
-                    "stillingsinfo.rekrutteringstreffId"
+                    "stillingsinfo.rekrutteringstreffId",
+                    "organisasjonsnummer"
                 )
 
             }
@@ -58,7 +60,7 @@ class ReverserPresenterteOgFåttJobbenKandidaterLytter(
         meterRegistry: MeterRegistry
     ) {
         val aktørId: String = packet["aktørId"].asString()
-        val organisasjonsnummer: String = packet["organisasjonsnummer"].asString()
+        val organisasjonsnummer: String? = packet["organisasjonsnummer"].stringOrNull()
         val kandidatlisteId: String = packet["kandidatlisteId"].asString()
         val tidspunkt: ZonedDateTime = ZonedDateTime.parse(packet["tidspunkt"].asString())
         val stillingsId: String = packet["stillingsId"].asString()
@@ -129,6 +131,6 @@ class ReverserPresenterteOgFåttJobbenKandidaterLytter(
                 (eventNamePostfix == "FjernetRegistreringFåttJobben" && utfall == Utfall.FATT_JOBBEN)
 
     override fun onError(problems: MessageProblems, context: MessageContext, metadata: MessageMetadata) {
-        log.error("Feil ved lesing av melding\n$problems")
+        stoppVedUgyldigMelding(problems)
     }
 }

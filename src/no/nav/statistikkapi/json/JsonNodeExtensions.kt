@@ -13,6 +13,10 @@ fun JsonNode.asZonedDateTimeNullable(): ZonedDateTime? =
 fun JsonNode.asTextNullable() =
     if (isMissingNode || isNull) null else asString()
 
+/** Gir verdien bare hvis noden er tekst, ellers null. For valgfrie felt der feil type ikke skal stoppe behandlingen. */
+fun JsonNode.stringOrNull(): String? =
+    if (isString) stringValue() else null
+
 fun JsonNode.asIntNullable() = asTextNullable()?.toInt()
 
 fun JsonNode.asBooleanNullable() = asTextNullable()?.toBoolean()

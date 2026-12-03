@@ -4,11 +4,13 @@ import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers.River
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageMetadata
+import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageProblems
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.micrometer.core.instrument.MeterRegistry
 import no.nav.statistikkapi.json.asUUID
 import no.nav.statistikkapi.json.asZonedDateTime
 import no.nav.statistikkapi.logging.log
+import no.nav.statistikkapi.stoppVedUgyldigMelding
 
 class VisningKontaktinfoLytter(
     rapidsConnection: RapidsConnection,
@@ -47,5 +49,9 @@ class VisningKontaktinfoLytter(
 
         packet["@slutt_av_hendelseskjede"] = true
         context.publish(packet.toJson())
+    }
+
+    override fun onError(problems: MessageProblems, context: MessageContext, metadata: MessageMetadata) {
+        stoppVedUgyldigMelding(problems)
     }
 }

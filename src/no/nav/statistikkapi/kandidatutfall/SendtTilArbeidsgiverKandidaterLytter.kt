@@ -10,8 +10,10 @@ import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.statistikkapi.json.asTextNullable
 import no.nav.statistikkapi.json.asZonedDateTime
+import no.nav.statistikkapi.json.stringOrNull
 import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
+import no.nav.statistikkapi.stoppVedUgyldigMelding
 import no.nav.statistikkapi.stillinger.Stillingskategori
 import tools.jackson.databind.JsonNode
 
@@ -31,12 +33,10 @@ class SendtTilArbeidsgiverKandidaterLytter(
             validate {
                 it.requireKey(
                     "stillingsId",
-                    "organisasjonsnummer",
                     "kandidatlisteId",
                     "tidspunkt",
                     "utførtAvNavIdent",
                     "utførtAvNavKontorKode",
-                    "arbeidsgiversEpostadresser",
                     "kandidater"
                 )
                 it.require("kandidater") { kandidater ->
@@ -50,7 +50,9 @@ class SendtTilArbeidsgiverKandidaterLytter(
                     }
                 }
                 it.interestedIn(
-                    "stillingsinfo.stillingskategori"
+                    "stillingsinfo.stillingskategori",
+                    "arbeidsgiversEpostadresser",
+                    "organisasjonsnummer"
                 )
             }
         }.register(this)
@@ -67,12 +69,16 @@ class SendtTilArbeidsgiverKandidaterLytter(
             return
         }
         val stillingskategori = packet["stillingsinfo.stillingskategori"].asTextNullable()
-        val organisasjonsnummer = packet["organisasjonsnummer"].asString()
+        val organisasjonsnummer = packet["organisasjonsnummer"].stringOrNull()
         val kandidatlisteId = packet["kandidatlisteId"].asString()
         val tidspunkt = packet["tidspunkt"].asZonedDateTime()
         val utførtAvNavIdent = packet["utførtAvNavIdent"].asString()
         val utførtAvNavKontorKode = packet["utførtAvNavKontorKode"].asString()
-        val arbeidsgiversEpostadresser = packet["arbeidsgiversEpostadresser"].toList().map(JsonNode::asString)
+        val arbeidsgiversEpostadresser = packet["arbeidsgiversEpostadresser"]
+            .takeIf { it.isArray }
+            ?.toList()
+            ?.mapNotNull(JsonNode::stringOrNull)
+            .orEmpty()
 
         packet["kandidater"].properties().forEach { (aktørId, node) ->
             val harHullICv = node["harHullICv"].booleanValue()
@@ -127,6 +133,6 @@ class SendtTilArbeidsgiverKandidaterLytter(
     }
 
     override fun onError(problems: MessageProblems, context: MessageContext, metadata: MessageMetadata) {
-        log.error("Feil ved lesing av melding\n$problems")
+        stoppVedUgyldigMelding(problems)
     }
 }

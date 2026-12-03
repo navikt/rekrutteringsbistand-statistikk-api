@@ -1,5 +1,6 @@
 package no.nav.statistikkapi.hendelser
 
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.*
 import com.github.navikt.tbd_libs.rapids_and_rivers.test_support.TestRapid
@@ -146,20 +147,95 @@ class SendtTilArbeidsgiverTest {
     }
 
     @Test
-    fun `Avviser melding der kandidater ikke er et JSON-objekt`() {
-        rapid.sendTestMessage(melding(kandidater = "[]"))
+    fun `Stopper konsumering og lagrer ingenting når melding mangler påkrevd felt`() {
+        val meldingUtenUtførtAvNavKontorKode = melding().replace("\"utførtAvNavKontorKode\": \"0313\",", "")
+
+        assertFailure { rapid.sendTestMessage(meldingUtenUtførtAvNavKontorKode) }
+            .isInstanceOf<IllegalStateException>()
+
+        assertThat(testRepository.hentUtfall()).hasSize(0)
+        assertThat(testRepository.hentStilling()).hasSize(0)
+        assertThat(rapid.inspektør.size).isEqualTo(0)
+    }
+
+    @Test
+    fun `Behandler melding uten arbeidsgivers e-postadresser`() {
+        val meldingUtenEpostadresser = melding().replace(
+            Regex("""\s*"arbeidsgiversEpostadresser": \[[^\]]*],"""),
+            ""
+        )
+        assertThat(meldingUtenEpostadresser).doesNotContain("arbeidsgiversEpostadresser")
+
+        rapid.sendTestMessage(meldingUtenEpostadresser)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(2)
+        repeat(rapid.inspektør.size) { indeks ->
+            assertThat(rapid.inspektør.message(indeks)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+        }
+    }
+
+    @Test
+    fun `Behandler melding uten organisasjonsnummer`() {
+        val meldingUtenOrganisasjonsnummer = melding().replace("\"organisasjonsnummer\": \"312113341\",", "")
+        assertThat(meldingUtenOrganisasjonsnummer).doesNotContain("organisasjonsnummer")
+
+        rapid.sendTestMessage(meldingUtenOrganisasjonsnummer)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(2)
+        repeat(rapid.inspektør.size) { indeks ->
+            assertThat(rapid.inspektør.message(indeks)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+        }
+    }
+
+    @Test
+    fun `Behandler melding med organisasjonsnummer som ikke er tekst`() {
+        val meldingMedFeilType = melding()
+            .replace("\"organisasjonsnummer\": \"312113341\",", "\"organisasjonsnummer\": {\"nummer\": \"312113341\"},")
+        assertThat(meldingMedFeilType).doesNotContain("\"organisasjonsnummer\": \"312113341\"")
+
+        rapid.sendTestMessage(meldingMedFeilType)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(2)
+        repeat(rapid.inspektør.size) { indeks ->
+            assertThat(rapid.inspektør.message(indeks)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+        }
+    }
+
+    @Test
+    fun `Behandler melding med arbeidsgivers e-postadresse som ikke er tekst`() {
+        val meldingMedFeilType = melding()
+            .replace("\"hei@arbeidsgiversdomene.no\",", "{\"epost\": \"hei@arbeidsgiversdomene.no\"},")
+        assertThat(meldingMedFeilType).doesNotContain("\"hei@arbeidsgiversdomene.no\",")
+
+        rapid.sendTestMessage(meldingMedFeilType)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(2)
+        repeat(rapid.inspektør.size) { indeks ->
+            assertThat(rapid.inspektør.message(indeks)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+        }
+    }
+
+    @Test
+    fun `Stopper konsumering når kandidater ikke er et JSON-objekt`() {
+        assertFailure { rapid.sendTestMessage(melding(kandidater = "[]")) }
+            .isInstanceOf<IllegalStateException>()
 
         assertThat(testRepository.hentUtfall()).hasSize(0)
     }
 
     @Test
-    fun `Avviser melding der kandidat mangler eller har feil type på obligatoriske felt`() {
+    fun `Stopper konsumering når kandidat mangler eller har feil type på obligatoriske felt`() {
         listOf(
             kandidater().replace("\"harHullICv\": false,", ""),
             kandidater().replace("\"alder\": 51", "\"alder\": \"51\""),
             kandidater().replace("\"innsatsbehov\": \"SITUASJONSBESTEMT_INNSATS\",", "")
         ).forEach { kandidater ->
-            rapid.sendTestMessage(melding(kandidater = kandidater))
+            assertFailure { rapid.sendTestMessage(melding(kandidater = kandidater)) }
+                .isInstanceOf<IllegalStateException>()
 
             assertThat(testRepository.hentUtfall()).hasSize(0)
             rapid.reset()

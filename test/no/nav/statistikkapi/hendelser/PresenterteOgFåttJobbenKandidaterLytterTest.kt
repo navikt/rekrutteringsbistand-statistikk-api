@@ -99,6 +99,32 @@ class PresenterteOgFåttJobbenKandidaterLytterTest {
     }
 
     @Test
+    fun `Behandler melding uten organisasjonsnummer`() {
+        val meldingUtenOrganisasjonsnummer = registrertDeltCvmelding()
+            .replace("\"organisasjonsnummer\": \"894822082\",", "")
+        assertThat(meldingUtenOrganisasjonsnummer).doesNotContain("894822082")
+
+        rapid.sendTestMessage(meldingUtenOrganisasjonsnummer)
+
+        assertThat(testRepository.hentUtfall()).hasSize(1)
+        assertThat(rapid.inspektør.size).isEqualTo(1)
+        assertThat(rapid.inspektør.message(0)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+    }
+
+    @Test
+    fun `Behandler melding med organisasjonsnummer som ikke er tekst`() {
+        val meldingMedFeilType = registrertDeltCvmelding()
+            .replace("\"organisasjonsnummer\": \"894822082\",", "\"organisasjonsnummer\": {\"nummer\": \"894822082\"},")
+        assertThat(meldingMedFeilType).doesNotContain("\"organisasjonsnummer\": \"894822082\"")
+
+        rapid.sendTestMessage(meldingMedFeilType)
+
+        assertThat(testRepository.hentUtfall()).hasSize(1)
+        assertThat(rapid.inspektør.size).isEqualTo(1)
+        assertThat(rapid.inspektør.message(0)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+    }
+
+    @Test
     fun `Kan opprette kandidatutfall av RegistrertDeltCv-melding usynlig kandidat uten inkludering`() {
         rapid.sendTestMessage(registrertDeltCvmeldingUsynligKandidatUtenInkludering)
 
@@ -131,18 +157,47 @@ class PresenterteOgFåttJobbenKandidaterLytterTest {
     fun `Kan ikke opprette kandidatutfall av RegistrertDeltCv-melding med nullverdier for stilling`() {
         rapid.sendTestMessage(registrertDeltCvmeldingMedNullverdier)
 
-        val utfallFraDb = testRepository.hentUtfall()
-        val stillingFraDb = testRepository.hentStilling()
-        assertThat(utfallFraDb).isEmpty()
-        assertThat(stillingFraDb).isEmpty()
+        assertIgnorert()
     }
 
     @Test
     fun `Vil ikke opprette kandidatutfall når RegistrertDeltCv-melding mangler stilling`() {
         rapid.sendTestMessage(registrerDeltCVMeldingUtenStillingberikelse)
 
-        val utfallFraDb = testRepository.hentUtfall()
-        assertThat(utfallFraDb).isEmpty()
+        assertIgnorert()
+    }
+
+    @Test
+    fun `Ignorerer melding uten stillingsId selv om den mangler påkrevde felt`() {
+        val meldingMedStillingsIdNull = byggMelding(stillingsId = null, utførtAvNavKontorKode = null)
+        val meldingUtenStillingsId = meldingMedStillingsIdNull.replace("\"stillingsId\": null,", "")
+        assertThat(meldingUtenStillingsId).doesNotContain("stillingsId")
+
+        rapid.sendTestMessage(meldingMedStillingsIdNull)
+        rapid.sendTestMessage(meldingUtenStillingsId)
+
+        assertIgnorert()
+    }
+
+    @Test
+    fun `Ignorerer melding der bare stilling eller stillingsinfo mangler eller er null selv om den mangler påkrevde felt`() {
+        listOf(
+            byggMelding(stilling = "null", utførtAvNavKontorKode = null),
+            byggMelding(stillingsinfo = "null", utførtAvNavKontorKode = null),
+            byggMelding(stilling = null, utførtAvNavKontorKode = null),
+            byggMelding(stillingsinfo = null, utførtAvNavKontorKode = null),
+        ).forEach(rapid::sendTestMessage)
+
+        assertIgnorert()
+    }
+
+    @Test
+    fun `Melding med stilling som mangler utførtAvNavKontorKode stopper konsumering`() {
+        assertFailsWith<IllegalStateException> {
+            rapid.sendTestMessage(byggMelding(utførtAvNavKontorKode = null))
+        }
+
+        assertIgnorert()
     }
 
     @Test
@@ -179,8 +234,7 @@ class PresenterteOgFåttJobbenKandidaterLytterTest {
     fun `Vil ikke opprette kandidatutfall når RegistrertFåttJobben-melding mangler stilling`() {
         rapid.sendTestMessage(registrertFåttJobbenMeldingUtenStillingberikelse)
 
-        val utfallFraDb = testRepository.hentUtfall()
-        assertThat(utfallFraDb).isEmpty()
+        assertIgnorert()
     }
 
     @Test
@@ -237,6 +291,12 @@ class PresenterteOgFåttJobbenKandidaterLytterTest {
 
         assertThat(testRepository.hentUtfall()).hasSize(0)
     }
+
+    private fun assertIgnorert() {
+        assertThat(testRepository.hentUtfall()).isEmpty()
+        assertThat(testRepository.hentStilling()).isEmpty()
+        assertThat(rapid.inspektør.size).isEqualTo(0)
+    }
 }
 
 private const val etRekrutteringstreffId = "2cb83e65-4fd3-4a62-bdc7-64d4a9fc335c"
@@ -279,6 +339,7 @@ private fun byggMelding(
     inkludering: String? = standardInkludering,
     stillingsinfo: String? = standardStillingsinfo,
     stilling: String? = standardStilling,
+    utførtAvNavKontorKode: String? = "0314",
 ): String {
     val stillingsinfoBlokk = stillingsinfo?.let {
         """
@@ -300,7 +361,7 @@ private fun byggMelding(
           "tidspunkt": "$tidspunkt",
           "stillingsId": ${stillingsId?.let { "\"$it\"" } ?: "null"},
           "utførtAvNavIdent": "Z990281",
-          "utførtAvNavKontorKode": "0314",
+          ${utførtAvNavKontorKode?.let { "\"utførtAvNavKontorKode\": \"$it\"," } ?: ""}
           "synligKandidat": $synligKandidat,
           "inkludering": ${inkludering ?: "null"},
           "@event_name": "$eventName"$stillingsinfoBlokk$stillingBlokk
@@ -341,12 +402,14 @@ private val registrertDeltCvmeldingMedNullverdier = byggMelding(
     stillingsId = null,
     inkludering = null,
     stillingsinfo = null,
-    stilling = null
+    stilling = null,
+    utførtAvNavKontorKode = null
 )
 
 private val registrerDeltCVMeldingUtenStillingberikelse = byggMelding(
     stillingsinfo = null,
-    stilling = null
+    stilling = null,
+    utførtAvNavKontorKode = null
 )
 
 private val registrertFåttJobbenMelding = byggMelding(
@@ -358,7 +421,8 @@ val registrertFåttJobbenMeldingUtenStillingberikelse = byggMelding(
     eventName = "kandidat_v2.RegistrertFåttJobben",
     tidspunkt = "2023-02-13T10:03:02.145+01:00",
     stillingsinfo = null,
-    stilling = null
+    stilling = null,
+    utførtAvNavKontorKode = null
 )
 
 private val standardRekrutteringstreffStilling = """
