@@ -39,13 +39,13 @@ class ReverserPresenterteOgFåttJobbenKandidaterLytter(
                     "utførtAvNavKontorKode",
                     "utførtAvNavIdent",
                     "kandidatlisteId",
-                    "organisasjonsnummer",
                     "stillingsId"
                 )
 
                 it.interestedIn(
                     "stillingsinfo.stillingskategori",
-                    "stillingsinfo.rekrutteringstreffId"
+                    "stillingsinfo.rekrutteringstreffId",
+                    "organisasjonsnummer"
                 )
 
             }
@@ -59,7 +59,7 @@ class ReverserPresenterteOgFåttJobbenKandidaterLytter(
         meterRegistry: MeterRegistry
     ) {
         val aktørId: String = packet["aktørId"].asString()
-        val organisasjonsnummer: String = packet["organisasjonsnummer"].asString()
+        val organisasjonsnummer: String? = packet["organisasjonsnummer"].asTextNullable()
         val kandidatlisteId: String = packet["kandidatlisteId"].asString()
         val tidspunkt: ZonedDateTime = ZonedDateTime.parse(packet["tidspunkt"].asString())
         val stillingsId: String = packet["stillingsId"].asString()

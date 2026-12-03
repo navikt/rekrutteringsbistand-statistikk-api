@@ -159,6 +159,37 @@ class SendtTilArbeidsgiverTest {
     }
 
     @Test
+    fun `Behandler melding uten arbeidsgivers e-postadresser`() {
+        val meldingUtenEpostadresser = melding().replace(
+            Regex("""\s*"arbeidsgiversEpostadresser": \[[^\]]*],"""),
+            ""
+        )
+        assertThat(meldingUtenEpostadresser).doesNotContain("arbeidsgiversEpostadresser")
+
+        rapid.sendTestMessage(meldingUtenEpostadresser)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(2)
+        repeat(rapid.inspektør.size) { indeks ->
+            assertThat(rapid.inspektør.message(indeks)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+        }
+    }
+
+    @Test
+    fun `Behandler melding uten organisasjonsnummer`() {
+        val meldingUtenOrganisasjonsnummer = melding().replace("\"organisasjonsnummer\": \"312113341\",", "")
+        assertThat(meldingUtenOrganisasjonsnummer).doesNotContain("organisasjonsnummer")
+
+        rapid.sendTestMessage(meldingUtenOrganisasjonsnummer)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(2)
+        repeat(rapid.inspektør.size) { indeks ->
+            assertThat(rapid.inspektør.message(indeks)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+        }
+    }
+
+    @Test
     fun `Stopper konsumering når kandidater ikke er et JSON-objekt`() {
         assertFailure { rapid.sendTestMessage(melding(kandidater = "[]")) }
             .isInstanceOf<IllegalStateException>()

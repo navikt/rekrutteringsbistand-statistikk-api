@@ -32,12 +32,10 @@ class SendtTilArbeidsgiverKandidaterLytter(
             validate {
                 it.requireKey(
                     "stillingsId",
-                    "organisasjonsnummer",
                     "kandidatlisteId",
                     "tidspunkt",
                     "utførtAvNavIdent",
                     "utførtAvNavKontorKode",
-                    "arbeidsgiversEpostadresser",
                     "kandidater"
                 )
                 it.require("kandidater") { kandidater ->
@@ -51,7 +49,9 @@ class SendtTilArbeidsgiverKandidaterLytter(
                     }
                 }
                 it.interestedIn(
-                    "stillingsinfo.stillingskategori"
+                    "stillingsinfo.stillingskategori",
+                    "arbeidsgiversEpostadresser",
+                    "organisasjonsnummer"
                 )
             }
         }.register(this)
@@ -68,12 +68,16 @@ class SendtTilArbeidsgiverKandidaterLytter(
             return
         }
         val stillingskategori = packet["stillingsinfo.stillingskategori"].asTextNullable()
-        val organisasjonsnummer = packet["organisasjonsnummer"].asString()
+        val organisasjonsnummer = packet["organisasjonsnummer"].asTextNullable()
         val kandidatlisteId = packet["kandidatlisteId"].asString()
         val tidspunkt = packet["tidspunkt"].asZonedDateTime()
         val utførtAvNavIdent = packet["utførtAvNavIdent"].asString()
         val utførtAvNavKontorKode = packet["utførtAvNavKontorKode"].asString()
-        val arbeidsgiversEpostadresser = packet["arbeidsgiversEpostadresser"].toList().map(JsonNode::asString)
+        val arbeidsgiversEpostadresser = packet["arbeidsgiversEpostadresser"]
+            .takeIf { it.isArray }
+            ?.toList()
+            ?.map(JsonNode::asString)
+            .orEmpty()
 
         packet["kandidater"].properties().forEach { (aktørId, node) ->
             val harHullICv = node["harHullICv"].booleanValue()

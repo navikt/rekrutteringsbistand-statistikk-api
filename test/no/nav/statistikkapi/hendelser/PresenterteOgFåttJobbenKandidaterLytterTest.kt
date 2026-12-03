@@ -99,6 +99,19 @@ class PresenterteOgFåttJobbenKandidaterLytterTest {
     }
 
     @Test
+    fun `Behandler melding uten organisasjonsnummer`() {
+        val meldingUtenOrganisasjonsnummer = registrertDeltCvmelding()
+            .replace("\"organisasjonsnummer\": \"894822082\",", "")
+        assertThat(meldingUtenOrganisasjonsnummer).doesNotContain("894822082")
+
+        rapid.sendTestMessage(meldingUtenOrganisasjonsnummer)
+
+        assertThat(testRepository.hentUtfall()).hasSize(1)
+        assertThat(rapid.inspektør.size).isEqualTo(1)
+        assertThat(rapid.inspektør.message(0)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+    }
+
+    @Test
     fun `Kan opprette kandidatutfall av RegistrertDeltCv-melding usynlig kandidat uten inkludering`() {
         rapid.sendTestMessage(registrertDeltCvmeldingUsynligKandidatUtenInkludering)
 

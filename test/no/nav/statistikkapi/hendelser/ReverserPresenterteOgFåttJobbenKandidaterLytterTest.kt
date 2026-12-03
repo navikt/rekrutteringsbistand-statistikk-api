@@ -128,6 +128,27 @@ class ReverserPresenterteOgFåttJobbenKandidaterLytterTest {
     }
 
     @Test
+    fun `Behandler melding uten organisasjonsnummer`() {
+        kandidatutfallRepository.lagreUtfall(
+            etKandidatutfall.copy(
+                utfall = Utfall.PRESENTERT,
+                aktørId = "2258757075176",
+                kandidatlisteId = "d5b5b4c1-0375-4719-9038-ab31fe27fb40",
+                stillingsId = "b5919e46-9882-4b3c-8089-53ad02f26023",
+            )
+        )
+        val meldingUtenOrganisasjonsnummer = fjernetRegistreringDeltCvMelding
+            .replace("\"organisasjonsnummer\": \"312113341\",", "")
+        assertThat(meldingUtenOrganisasjonsnummer).doesNotContain("organisasjonsnummer")
+
+        rapid.sendTestMessage(meldingUtenOrganisasjonsnummer)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(1)
+        assertThat(rapid.inspektør.message(0)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+    }
+
+    @Test
     fun `Vil lagre kandidatutfall og stilling av FjernetRegistreringDeltCv-melding dersom kategori er null`() {
         kandidatutfallRepository.lagreUtfall(
             etKandidatutfall.copy(

@@ -41,8 +41,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
                     "synligKandidat",
                     "utførtAvNavKontorKode",
                     "utførtAvNavIdent",
-                    "kandidatlisteId",
-                    "organisasjonsnummer"
+                    "kandidatlisteId"
                 )
 
                 it.interestedIn(
@@ -54,7 +53,8 @@ class PresenterteOgFåttJobbenKandidaterLytter(
                     "inkludering.harHullICv",
                     "inkludering.alder",
                     "inkludering.innsatsbehov",
-                    "inkludering.hovedmål"
+                    "inkludering.hovedmål",
+                    "organisasjonsnummer"
                 )
             }
         }.register(this)
@@ -77,7 +77,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
         }
 
         val aktørId = packet["aktørId"].asString()
-        val organisasjonsnummer = packet["organisasjonsnummer"].asString()
+        val organisasjonsnummer = packet["organisasjonsnummer"].asTextNullable()
         val kandidatlisteId = packet["kandidatlisteId"].asString()
         val tidspunkt = ZonedDateTime.parse(packet["tidspunkt"].asString())
         val stillingskategori = packet["stillingsinfo.stillingskategori"].asTextNullable()
