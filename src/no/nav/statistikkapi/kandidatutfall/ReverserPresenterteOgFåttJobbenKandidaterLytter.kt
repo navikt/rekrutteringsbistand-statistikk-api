@@ -10,6 +10,7 @@ import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.statistikkapi.json.asTextNullable
 import no.nav.statistikkapi.json.asUUIDNullable
+import no.nav.statistikkapi.json.stringOrNull
 import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
 import no.nav.statistikkapi.stoppVedUgyldigMelding
@@ -59,7 +60,7 @@ class ReverserPresenterteOgFåttJobbenKandidaterLytter(
         meterRegistry: MeterRegistry
     ) {
         val aktørId: String = packet["aktørId"].asString()
-        val organisasjonsnummer: String? = packet["organisasjonsnummer"].asTextNullable()
+        val organisasjonsnummer: String? = packet["organisasjonsnummer"].stringOrNull()
         val kandidatlisteId: String = packet["kandidatlisteId"].asString()
         val tidspunkt: ZonedDateTime = ZonedDateTime.parse(packet["tidspunkt"].asString())
         val stillingsId: String = packet["stillingsId"].asString()

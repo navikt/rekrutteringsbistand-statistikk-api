@@ -190,6 +190,36 @@ class SendtTilArbeidsgiverTest {
     }
 
     @Test
+    fun `Behandler melding med organisasjonsnummer som ikke er tekst`() {
+        val meldingMedFeilType = melding()
+            .replace("\"organisasjonsnummer\": \"312113341\",", "\"organisasjonsnummer\": {\"nummer\": \"312113341\"},")
+        assertThat(meldingMedFeilType).doesNotContain("\"organisasjonsnummer\": \"312113341\"")
+
+        rapid.sendTestMessage(meldingMedFeilType)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(2)
+        repeat(rapid.inspektør.size) { indeks ->
+            assertThat(rapid.inspektør.message(indeks)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+        }
+    }
+
+    @Test
+    fun `Behandler melding med arbeidsgivers e-postadresse som ikke er tekst`() {
+        val meldingMedFeilType = melding()
+            .replace("\"hei@arbeidsgiversdomene.no\",", "{\"epost\": \"hei@arbeidsgiversdomene.no\"},")
+        assertThat(meldingMedFeilType).doesNotContain("\"hei@arbeidsgiversdomene.no\",")
+
+        rapid.sendTestMessage(meldingMedFeilType)
+
+        assertThat(testRepository.hentUtfall()).hasSize(2)
+        assertThat(rapid.inspektør.size).isEqualTo(2)
+        repeat(rapid.inspektør.size) { indeks ->
+            assertThat(rapid.inspektør.message(indeks)["@slutt_av_hendelseskjede"].booleanValue()).isTrue()
+        }
+    }
+
+    @Test
     fun `Stopper konsumering når kandidater ikke er et JSON-objekt`() {
         assertFailure { rapid.sendTestMessage(melding(kandidater = "[]")) }
             .isInstanceOf<IllegalStateException>()

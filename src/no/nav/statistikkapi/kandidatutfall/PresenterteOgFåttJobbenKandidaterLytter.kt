@@ -12,6 +12,7 @@ import no.nav.statistikkapi.json.asBooleanNullable
 import no.nav.statistikkapi.json.asIntNullable
 import no.nav.statistikkapi.json.asTextNullable
 import no.nav.statistikkapi.json.asUUIDNullable
+import no.nav.statistikkapi.json.stringOrNull
 import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
 import no.nav.statistikkapi.stoppVedUgyldigMelding
@@ -64,7 +65,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
     ) {
         val stillingsId = packet["stillingsId"].asString()
         val aktørId = packet["aktørId"].asString()
-        val organisasjonsnummer = packet["organisasjonsnummer"].asTextNullable()
+        val organisasjonsnummer = packet["organisasjonsnummer"].stringOrNull()
         val kandidatlisteId = packet["kandidatlisteId"].asString()
         val tidspunkt = ZonedDateTime.parse(packet["tidspunkt"].asString())
         val stillingskategori = packet["stillingsinfo.stillingskategori"].asTextNullable()

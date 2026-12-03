@@ -10,6 +10,7 @@ import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.statistikkapi.json.asTextNullable
 import no.nav.statistikkapi.json.asZonedDateTime
+import no.nav.statistikkapi.json.stringOrNull
 import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
 import no.nav.statistikkapi.stoppVedUgyldigMelding
@@ -68,7 +69,7 @@ class SendtTilArbeidsgiverKandidaterLytter(
             return
         }
         val stillingskategori = packet["stillingsinfo.stillingskategori"].asTextNullable()
-        val organisasjonsnummer = packet["organisasjonsnummer"].asTextNullable()
+        val organisasjonsnummer = packet["organisasjonsnummer"].stringOrNull()
         val kandidatlisteId = packet["kandidatlisteId"].asString()
         val tidspunkt = packet["tidspunkt"].asZonedDateTime()
         val utførtAvNavIdent = packet["utførtAvNavIdent"].asString()
@@ -76,7 +77,7 @@ class SendtTilArbeidsgiverKandidaterLytter(
         val arbeidsgiversEpostadresser = packet["arbeidsgiversEpostadresser"]
             .takeIf { it.isArray }
             ?.toList()
-            ?.map(JsonNode::asString)
+            ?.mapNotNull(JsonNode::stringOrNull)
             .orEmpty()
 
         packet["kandidater"].properties().forEach { (aktørId, node) ->
