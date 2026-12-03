@@ -2,7 +2,6 @@ package no.nav.statistikkapi.kandidatutfall
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers.River
-import com.github.navikt.tbd_libs.rapids_and_rivers.isMissingOrNull
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageMetadata
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageProblems
@@ -17,7 +16,6 @@ import no.nav.statistikkapi.logging.SecureLogLogger.Companion.secure
 import no.nav.statistikkapi.logging.log
 import no.nav.statistikkapi.stoppVedUgyldigMelding
 import no.nav.statistikkapi.stillinger.Stillingskategori
-import tools.jackson.databind.JsonNode
 import java.time.ZonedDateTime
 
 class PresenterteOgFåttJobbenKandidaterLytter(
@@ -33,6 +31,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
             precondition { packet ->
                 packet.requireValue("@event_name", "kandidat_v2.$eventNamePostfix")
                 packet.forbidValue("@slutt_av_hendelseskjede", true)
+                packet.requireKey("stillingsId", "stilling", "stillingsinfo")
             }
             validate {
                 it.requireKey(
@@ -45,9 +44,6 @@ class PresenterteOgFåttJobbenKandidaterLytter(
                 )
 
                 it.interestedIn(
-                    "stillingsinfo",
-                    "stilling",
-                    "stillingsId",
                     "stillingsinfo.stillingskategori",
                     "stillingsinfo.rekrutteringstreffId",
                     "inkludering.harHullICv",
@@ -66,16 +62,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
         metadata: MessageMetadata,
         meterRegistry: MeterRegistry
     ) {
-        val stillingsId: String = packet["stillingsId"].asTextNullable() ?: run {
-            log.debug("Behandler ikke melding fordi den er uten stillingsId")
-            return
-        }
-
-        if (manglerStillingEllerStillingsinfo(packet)) {
-            log.debug("Behandler ikke melding fordi den mangler stilling eller stillingsinfo")
-            return
-        }
-
+        val stillingsId = packet["stillingsId"].asString()
         val aktørId = packet["aktørId"].asString()
         val organisasjonsnummer = packet["organisasjonsnummer"].asTextNullable()
         val kandidatlisteId = packet["kandidatlisteId"].asString()
@@ -137,13 +124,7 @@ class PresenterteOgFåttJobbenKandidaterLytter(
         context.publish(packet.toJson())
     }
 
-    private fun manglerStillingEllerStillingsinfo(packet: JsonMessage): Boolean =
-        packet["stillingsId"].exists() &&
-                (!packet["stilling"].exists() || !packet["stillingsinfo"].exists())
-
     override fun onError(problems: MessageProblems, context: MessageContext, metadata: MessageMetadata) {
         stoppVedUgyldigMelding(problems)
     }
 }
-
-fun JsonNode.exists() = !isMissingOrNull()
