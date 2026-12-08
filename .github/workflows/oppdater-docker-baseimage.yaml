@@ -1,0 +1,14 @@
+name: Oppdater Docker run-time base-image
+on:
+  schedule:
+    - cron: '14 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  call-oppdater-docker-baseimage:
+    uses: navikt/toi-github-actions-workflows/.github/workflows/oppdater-docker-baseimage.yaml@v20
+    with:
+      deploy-workflow-filnavn: deploy.yml
+    permissions:
+      id-token: write
+      actions: write
