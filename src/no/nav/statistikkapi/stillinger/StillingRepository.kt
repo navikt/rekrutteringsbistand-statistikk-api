@@ -1,9 +1,7 @@
 package no.nav.statistikkapi.stillinger
 
 import no.nav.statistikkapi.logging.log
-import org.postgresql.util.PSQLException
 import java.sql.ResultSet
-import java.sql.SQLIntegrityConstraintViolationException
 import java.util.*
 import javax.sql.DataSource
 
@@ -11,26 +9,19 @@ class StillingRepository(private val dataSource: DataSource) {
 
 
     fun lagreStilling(stillingsuuid: String, stillingskategori: Stillingskategori?) {
-        try {
-            dataSource.connection.use {
-                it.prepareStatement(
-                    """INSERT INTO $stillingtabell (
+        dataSource.connection.use {
+            it.prepareStatement(
+                """INSERT INTO $stillingtabell (
                                $uuidLabel,
                                $stillingskategoriLabel
-                ) VALUES (?, ?)"""
-                ).run {
-                    setString(1, stillingsuuid)
-                    setString(2, stillingskategori?.name)
-                    executeUpdate()
-                }
-            }
-        } catch (e: SQLIntegrityConstraintViolationException) {
-            // TODO: Brukes bare for test på grunn av H2/PSQL
-        } catch (e: PSQLException) {
-            if (e.message?.contains("ERROR: duplicate key value violates unique constraint \"stilling_pkey\"") != true) {
-                throw e
+                ) VALUES (?, ?) ON CONFLICT ($uuidLabel) DO NOTHING"""
+            ).run {
+                setString(1, stillingsuuid)
+                setString(2, stillingskategori?.name)
+                executeUpdate()
             }
         }
+
     }
 
     fun hentStilling(stillingsId: UUID): Stilling? = hentStilling(stillingsId.toString())

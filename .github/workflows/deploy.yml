@@ -15,7 +15,7 @@ jobs:
     uses: navikt/toi-github-actions-workflows/.github/workflows/build-and-deploy.yaml@v20 # zizmor: ignore[ref-confusion,unpinned-uses]
     with:
       java-version: "25"
-      deploy-to-dev-if-branch-name-is: 'stopp-ved-ugyldig-melding'
+      deploy-to-dev-if-branch-name-is: 'sql-error-logg'
       baseimage-tagged-ref: europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-25
     permissions:
       contents: read
