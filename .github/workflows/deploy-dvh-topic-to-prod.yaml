@@ -11,6 +11,7 @@ on:
 jobs:
   deploy-kandidat-topic-to-prod:
     permissions:
+      contents: read
       id-token: write
     name: Deploy dvh-topic to prod
     runs-on: ubuntu-latest
@@ -18,7 +19,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: nais/deploy/actions/deploy@849e900e3cfa7faf7ad1532bb3a3e6499c932199 # v2
+      - uses: nais/deploy/actions/deploy@92b98b553310e3c9b581006f6c5fa969efd3d3e0 # v2
         env:
           APIKEY: ${{ secrets.NAIS_DEPLOY_APIKEY }}
           CLUSTER: prod-gcp
