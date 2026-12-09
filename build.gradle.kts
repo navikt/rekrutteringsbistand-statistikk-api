@@ -1,10 +1,10 @@
 val logbackVersion = "1.6.8"
 val ktorVersion = "3.6.2"
-val flywayVersion = "12.6.2"
+val flywayVersion = "13.13.0"
 val hikariVersion = "7.1.0"
 val logstashEncoderVersion = "9.0"
 val postgresVersion = "42.7.15"
-val tokenValidationVersion = "5.0.30"
+val tokenValidationVersion = "7.1.2"
 val jacksonVersion = "2.23.0"
 val assertkVersion = "0.28.1"
 val kafkaClientsVersion = "4.4.0"
@@ -12,9 +12,9 @@ val mockkVersion = "1.14.13"
 val kafkaAvroSerializerVersion = "8.3.2"
 val shedlockVersion = "7.12.0"
 val pitestVersion = "1.15.0"
-val mockOAuth2ServerVersion = "4.0.1"
+val mockOAuth2ServerVersion = "8.0.1"
 val avroVersion = "1.12.2"
-val testcontainersVersion = "1.21.4"
+val testcontainersVersion = "2.0.5"
 val jvmVersion = 25
 
 
@@ -95,7 +95,7 @@ dependencies {
     runtimeOnly("io.ktor:ktor-client-auth")
 
     testImplementation("com.willowtreeapps.assertk:assertk-jvm:$assertkVersion")
-    testImplementation("com.github.navikt.tbd-libs:rapids-and-rivers-test:20260827.1253")
+    testImplementation("com.github.navikt.tbd-libs:rapids-and-rivers-test:20261202.0840")
     testImplementation("info.solidsoft.gradle.pitest:gradle-pitest-plugin:$pitestVersion")
     testImplementation("io.ktor:ktor-client-mock")
     testImplementation("io.ktor:ktor-client-apache5")
