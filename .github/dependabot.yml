@@ -26,6 +26,9 @@ updates:
     labels:
       - "dependencies"
       - "gradle"
+    # OIDC-subject i nais/login er maks 127 bytes, og repo-prefikset tar 63
+    pull-request-branch-name:
+      max-length: 60
     commit-message:
       prefix: "chore"
       include: "scope"
@@ -57,6 +60,9 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
+    # OIDC-subject i nais/login er maks 127 bytes, og repo-prefikset tar 63
+    pull-request-branch-name:
+      max-length: 60
     commit-message:
       prefix: "chore"
       include: "scope"
