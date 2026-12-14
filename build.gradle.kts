@@ -15,13 +15,14 @@ val pitestVersion = "1.15.0"
 val mockOAuth2ServerVersion = "8.0.1"
 val avroVersion = "1.12.2"
 val testcontainersVersion = "2.0.5"
+val rapidsAndRiversVersion = "2026120808331796715208"
 val jvmVersion = 25
 
 
 plugins {
     application
     kotlin("jvm") version "2.5.0"
-    id("com.github.ben-manes.versions") version "0.67.0"
+    id("io.github.ben-manes.versions") version "0.67.0"
     id("com.github.davidmc24.gradle.plugin.avro") version "1.9.1"
     id("info.solidsoft.pitest") version "1.19.0"
     idea
@@ -66,7 +67,7 @@ dependencies {
 
     implementation("ch.qos.logback:logback-classic:$logbackVersion")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:$jacksonVersion")
-    implementation("com.github.navikt:rapids-and-rivers:2026120808331796715208")
+    implementation("com.github.navikt.rapids-and-rivers:rapids-and-rivers:$rapidsAndRiversVersion")
     implementation("com.zaxxer:HikariCP:$hikariVersion")
     implementation("io.confluent:kafka-avro-serializer:$kafkaAvroSerializerVersion") {
         exclude(group = "org.apache.kafka", module = "kafka-clients")
@@ -95,7 +96,7 @@ dependencies {
     runtimeOnly("io.ktor:ktor-client-auth")
 
     testImplementation("com.willowtreeapps.assertk:assertk-jvm:$assertkVersion")
-    testImplementation("com.github.navikt.tbd-libs:rapids-and-rivers-test:20260827.1253")
+    testImplementation("com.github.navikt.rapids-and-rivers:rapids-and-rivers-test:$rapidsAndRiversVersion")
     testImplementation("info.solidsoft.gradle.pitest:gradle-pitest-plugin:$pitestVersion")
     testImplementation("io.ktor:ktor-client-mock")
     testImplementation("io.ktor:ktor-client-apache5")
@@ -106,6 +107,6 @@ dependencies {
     testImplementation("io.mockk:mockk:$mockkVersion")
     testImplementation(kotlin("test"))
     testImplementation("no.nav.security:mock-oauth2-server:$mockOAuth2ServerVersion")
-    testImplementation("org.testcontainers:postgresql")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
     testImplementation("org.testcontainers:testcontainers")
 }
