@@ -20,13 +20,19 @@ import java.util.*
 import javax.sql.DataSource
 
 /**
- * Lagrer samme øyeblikk som samme norske klokkeslett, uansett hvilken tidssone avsenderen bruker.
+ * Lagrer tidspunktet som norsk klokkeslett, uansett hvilken tidssone avsenderen bruker.
+ * `2023-02-13T11:39Z` og `2023-02-13T12:39+01:00` lagres begge som `2023-02-13 12:39`.
+ * Alle nye rader får dermed riktig norsk tid.
  *
- * TODO: Kolonnen `tidspunkt` er `timestamp` uten tidssone. Rader lagret før denne konverteringen kan inneholde
- * UTC-klokkeslett, fordi offseten fra meldingen ble fjernet uten konvertering. Det gjelder blant annet
- * RegistrertFåttJobben for usynlige jobbsøkere og SlettetStillingOgKandidatliste fra kandidat-API-et.
- * Vurder å lagre som `timestamptz` og konvertere til norsk tid ved lesing og eksport til datavarehuset.
- * Historiske rader kan ikke tolkes trygt med én fast tidssone.
+ * TODO: Rett gamle rader og lagre tidspunktet med tidssone.
+ * - Gamle rader: Før denne konverteringen ble tidssonen fjernet uten omregning. Rader fra meldinger sendt i UTC
+ *   har derfor UTC-klokkeslett, 1–2 timer for tidlig. Det gjelder RegistrertFåttJobben for usynlige jobbsøkere
+ *   og SlettetStillingOgKandidatliste fra rekrutteringsbistand-kandidat-api, fram til den begynte å sende norsk
+ *   tid. Radene kan ikke skilles fra rader i norsk tid ut fra kolonnen alene, så rettingen må avgrenses på
+ *   utfall, `synlig_kandidat` og tidsperiode før den kjøres.
+ * - Lagring: Kolonnen `tidspunkt` er `timestamp` uten tidssone. Gjør den om til `timestamptz`, lagre øyeblikket
+ *   og konverter eksplisitt til Europe/Oslo ved lesing og ved eksport til datavarehuset, slik at formatet i
+ *   Avro-meldingen er uendret.
  */
 private fun ZonedDateTime.tilLagretTidspunkt(): Timestamp =
     Timestamp.valueOf(withZoneSameInstant(ZoneId.of("Europe/Oslo")).toLocalDateTime())
