@@ -13,6 +13,7 @@ import no.nav.statistikkapi.stillinger.Stillingskategori
 import org.junit.After
 import org.junit.BeforeClass
 import org.junit.Test
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.*
@@ -290,6 +291,25 @@ class PresenterteOgFåttJobbenKandidaterLytterTest {
         }
 
         assertThat(testRepository.hentUtfall()).hasSize(0)
+    }
+
+    @Test
+    fun `Lagrer samme norske klokkeslett for samme øyeblikk sendt i UTC og norsk tid`() {
+        mapOf(
+            "2023-02-13T12:39:52.205" to listOf("2023-02-13T11:39:52.205Z", "2023-02-13T12:39:52.205+01:00"),
+            "2023-06-13T12:39:52.205" to listOf("2023-06-13T10:39:52.205Z", "2023-06-13T12:39:52.205+02:00"),
+            "2023-07-01T00:30" to listOf("2023-06-30T22:30:00Z", "2023-07-01T00:30:00+02:00"),
+        ).forEach { (forventet, tidspunkter) ->
+            tidspunkter.forEach { tidspunkt ->
+                testRepository.slettAlleUtfall()
+                testRepository.slettAlleStillinger()
+
+                rapid.sendTestMessage(byggMelding(eventName = "kandidat_v2.RegistrertFåttJobben", tidspunkt = tidspunkt))
+
+                assertThat(testRepository.hentUtfall().single().tidspunkt, name = tidspunkt)
+                    .isEqualTo(LocalDateTime.parse(forventet))
+            }
+        }
     }
 
     private fun assertIgnorert() {

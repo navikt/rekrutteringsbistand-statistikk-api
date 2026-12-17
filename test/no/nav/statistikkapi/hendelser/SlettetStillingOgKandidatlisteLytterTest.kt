@@ -16,6 +16,7 @@ import no.nav.statistikkapi.stillinger.Stillingskategori
 import org.junit.After
 import org.junit.BeforeClass
 import org.junit.Test
+import java.time.LocalDateTime
 import java.util.*
 
 class SlettetStillingOgKandidatlisteLytterTest {
@@ -157,13 +158,29 @@ class SlettetStillingOgKandidatlisteLytterTest {
         assertThat(utfallFraDatabase[0].stillingskategori).isEqualTo(Stillingskategori.STILLING)
     }
 
+    @Test
+    fun `Lagrer samme norske klokkeslett for sletting sendt i UTC og norsk tid`() {
+        listOf("2023-06-30T22:30:00Z", "2023-07-01T00:30:00+02:00").forEach { tidspunkt ->
+            testRepository.slettAlleUtfall()
+            testRepository.slettAlleStillinger()
+            val utfallPresentert = etKandidatutfall.copy(utfall = PRESENTERT, aktørId = aktørId1)
+            repository.lagreUtfall(utfallPresentert)
+
+            rapid.sendTestMessage(slettetStillingOgKandidatlisteMelding(utfallPresentert.kandidatlisteId, tidspunkt = tidspunkt))
+
+            val slettet = testRepository.hentUtfall().single { it.utfall == Utfall.IKKE_PRESENTERT }
+            assertThat(slettet.tidspunkt, name = tidspunkt).isEqualTo(LocalDateTime.parse("2023-07-01T00:30"))
+        }
+    }
+
     private fun slettetStillingOgKandidatlisteMelding(
         kandidatlisteId: String,
         rekrutteringstreffId: UUID? = null,
+        tidspunkt: String = nowOslo().toString(),
     ) = """
         {
           "kandidatlisteId": "$kandidatlisteId",
-          "tidspunkt": "${nowOslo()}",
+          "tidspunkt": "$tidspunkt",
           "stillingsId": "b5919e46-9882-4b3c-8089-53ad02f26023",
           "utførtAvNavIdent": "Z994633",
           "@event_name": "kandidat_v2.SlettetStillingOgKandidatliste",

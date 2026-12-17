@@ -14,8 +14,22 @@ import java.sql.Timestamp
 import java.sql.Types
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.*
 import javax.sql.DataSource
+
+/**
+ * Lagrer samme øyeblikk som samme norske klokkeslett, uansett hvilken tidssone avsenderen bruker.
+ *
+ * TODO: Kolonnen `tidspunkt` er `timestamp` uten tidssone. Rader lagret før denne konverteringen kan inneholde
+ * UTC-klokkeslett, fordi offseten fra meldingen ble fjernet uten konvertering. Det gjelder blant annet
+ * RegistrertFåttJobben for usynlige jobbsøkere og SlettetStillingOgKandidatliste fra kandidat-API-et.
+ * Vurder å lagre som `timestamptz` og konvertere til norsk tid ved lesing og eksport til datavarehuset.
+ * Historiske rader kan ikke tolkes trygt med én fast tidssone.
+ */
+private fun ZonedDateTime.tilLagretTidspunkt(): Timestamp =
+    Timestamp.valueOf(withZoneSameInstant(ZoneId.of("Europe/Oslo")).toLocalDateTime())
 
 data class AntallFåttJobben(
     val totalt: Int,
@@ -56,7 +70,7 @@ class KandidatutfallRepository(private val dataSource: DataSource) {
                 setString(5, kandidatutfall.kandidatlisteId)
                 setString(6, kandidatutfall.stillingsId)
                 setBoolean(7, kandidatutfall.synligKandidat)
-                setTimestamp(8, Timestamp.valueOf(kandidatutfall.tidspunktForHendelsen.toLocalDateTime()))
+                setTimestamp(8, kandidatutfall.tidspunktForHendelsen.tilLagretTidspunkt())
                 if (kandidatutfall.harHullICv != null) setBoolean(9, kandidatutfall.harHullICv) else setNull(9, 0)
                 if (kandidatutfall.alder != null) setInt(10, kandidatutfall.alder) else setNull(10, 0)
                 setString(11, kandidatutfall.innsatsbehov)
@@ -82,7 +96,7 @@ class KandidatutfallRepository(private val dataSource: DataSource) {
                 setString(1, kandidatutfall.aktørId)
                 setString(2, kandidatutfall.kandidatlisteId)
                 setString(3, kandidatutfall.utfall.toString())
-                setTimestamp(4, Timestamp.valueOf(kandidatutfall.tidspunktForHendelsen.toLocalDateTime()))
+                setTimestamp(4, kandidatutfall.tidspunktForHendelsen.tilLagretTidspunkt())
                 setString(5, kandidatutfall.navIdent)
                 val resultSet = executeQuery()
                 return resultSet.next()
